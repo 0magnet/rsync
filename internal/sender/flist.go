@@ -211,7 +211,9 @@ func (s *scopedWalker) walkFn(path string, d fs.DirEntry, err error) error {
 	}
 	s.fec.WriteInt64(size)
 
-	s.fileList.TotalSize += size
+	if !info.Mode().IsDir() {
+		s.fileList.TotalSize += size
+	}
 
 	// 6.   file modification time (optional, integer)
 	// TODO: this will overflow in 2038! :(
@@ -219,6 +221,15 @@ func (s *scopedWalker) walkFn(path string, d fs.DirEntry, err error) error {
 
 	// 7.   file mode (optional, mode_t, integer)
 	mode := int32(info.Mode() & os.ModePerm)
+	if info.Mode()&os.ModeSetuid != 0 {
+		mode |= 0o4000
+	}
+	if info.Mode()&os.ModeSetgid != 0 {
+		mode |= 0o2000
+	}
+	if info.Mode()&os.ModeSticky != 0 {
+		mode |= 0o1000
+	}
 	isDev := false
 	isSpecial := false
 	if info.Mode().IsDir() {

@@ -43,6 +43,9 @@ func (st *Transfer) SendFiles(fileList *fileList) error {
 		}
 
 		if st.Opts.DryRun() {
+			if !st.Opts.Server() {
+				fmt.Fprintln(st.Env.Stdout, fileList.Files[fileIndex].Wpath)
+			}
 			if err := st.Conn.WriteInt32(fileIndex); err != nil {
 				return err
 			}
@@ -176,9 +179,8 @@ func (st *Transfer) sendFile(fileIndex int32, fl file) error {
 	}
 
 	if !st.Opts.Server() &&
-		st.Opts.InfoGTE(rsyncopts.INFO_NAME, 1) &&
-		st.Opts.InfoGTE(rsyncopts.INFO_PROGRESS, 1) {
-		fmt.Fprintln(st.Env.Stdout, fl.path)
+		st.Opts.InfoGTE(rsyncopts.INFO_NAME, 1) {
+		fmt.Fprintln(st.Env.Stdout, fl.Wpath)
 	}
 
 	h := md4.New()

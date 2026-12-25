@@ -18,7 +18,7 @@ func (rt *Transfer) createDevice(f *File, st fs.FileInfo, perm fs.FileMode) erro
 		if st != nil && st.Mode().Type()&os.ModeCharDevice != 0 {
 			return nil // file of correct type exists
 		}
-		return unix.Mknod(local, uint32(perm)|syscall.S_IFCHR, int(f.Rdev))
+		return unix.Mknod(local, uint32(perm.Perm())|syscall.S_IFCHR, int(f.Rdev))
 
 	case rsync.S_IFBLK:
 		if st != nil && (st.Mode().Type()&os.ModeDevice != 0 ||
@@ -26,7 +26,7 @@ func (rt *Transfer) createDevice(f *File, st fs.FileInfo, perm fs.FileMode) erro
 			return nil // file of correct type exists
 		}
 
-		return unix.Mknod(local, uint32(perm)|syscall.S_IFBLK, int(f.Rdev))
+		return unix.Mknod(local, uint32(perm.Perm())|syscall.S_IFBLK, int(f.Rdev))
 
 	case rsync.S_IFSOCK:
 		if st != nil && st.Mode().Type()&os.ModeSocket != 0 {
@@ -52,7 +52,7 @@ func (rt *Transfer) createDevice(f *File, st fs.FileInfo, perm fs.FileMode) erro
 			return nil // file of correct type exists
 		}
 
-		return unix.Mkfifo(local, uint32(perm))
+		return unix.Mkfifo(local, uint32(perm.Perm()))
 	}
 	return nil
 }

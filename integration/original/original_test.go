@@ -3,6 +3,7 @@
 package original_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"fmt"
@@ -76,6 +77,14 @@ func trees(t *testing.T) (src, dst string) {
 	}
 	if err := os.Mkdir(filepath.Join(src, "empty"), 0o755); err != nil {
 		t.Fatal(err)
+	}
+	for name, mode := range map[string]fs.FileMode{
+		"s/logs": 0o775 | fs.ModeSetgid, "s/empty": 0o777 | fs.ModeSticky, "s/a": 0o751 | fs.ModeSetuid,
+		"d/sub": 0o755 | fs.ModeSetgid, "d/gone": 0o755 | fs.ModeSetgid,
+	} {
+		if err := os.Chmod(filepath.Join(dir, name), mode); err != nil {
+			t.Fatal(err)
+		}
 	}
 	var names []string
 	filepath.WalkDir(dir, func(name string, d fs.DirEntry, _ error) error {
@@ -236,5 +245,38 @@ func TestUnreadable(t *testing.T) {
 			t.Errorf("%s: %v", direction, err)
 		}
 		os.Unsetenv(serverEnv)
+	}
+}
+
+// TestList compares what one path alone prints.
+func TestList(t *testing.T) {
+	original, err := exec.LookPath("rsync")
+	if err != nil {
+		t.Skip("there is no original rsync here")
+	}
+	src, _ := trees(t)
+	if err := os.WriteFile(filepath.Join(src, "large"), make([]byte, 1_234_567), 0o751); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("a", filepath.Join(src, "listed")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Join(src, "sub"), 0o755|os.ModeSticky|os.ModeSetgid); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{src}, {src + "/"}, {"-r", src + "/"}, {"-a", src}, {src + "/large"}, {"-a", "--exclude=*.log", src + "/"}} {
+		want, err := exec.Command(original, append([]string{"--protocol=27", "-8"}, args...)...).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got bytes.Buffer
+		cmd := rsynccmd.Command("rsync", args...)
+		cmd.Stdout, cmd.Stderr, cmd.DontRestrict = discard{&got}, discard{os.Stderr}, true
+		if _, err := cmd.Run(context.Background()); err != nil {
+			t.Errorf("%q: %v", args, err)
+		}
+		if got.String() != string(want) {
+			t.Errorf("%q:\n%s\nwant\n%s", args, got.String(), want)
+		}
 	}
 }

@@ -20,7 +20,7 @@ func openTempFileRoot(root *os.Root, name string, perm os.FileMode) (string, *os
 		// exist. O_EXCL ensures that existing files generate an error.
 		name := prefix + strconv.FormatInt(rand.Int64(), 10)
 
-		f, err := root.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_EXCL, perm)
+		f, err := root.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_EXCL, perm.Perm())
 		if !os.IsExist(err) {
 			return name, f, err
 		}

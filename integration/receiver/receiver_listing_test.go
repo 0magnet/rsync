@@ -57,12 +57,12 @@ func TestReceiverListing(t *testing.T) {
 	stdout, _ := rsynctest.Output(t, "gokr-rsync",
 		"-aH",
 		"rsync://localhost:"+srv.Port+"/interop/")
-	want := `drwxr-xr-x        4096 2009/11/10 23:00:00 .
--rw-r--r--           5 2009/11/10 23:00:00 hello
+	want := `drwxr-xr-x          4,096 2009/11/10 23:00:00 .
+-rw-r--r--              5 2009/11/10 23:00:00 hello
 `
 	if runtime.GOOS == "windows" {
-		want = `drwxrwxrwx        4096 2009/11/10 23:00:00 .
--rw-rw-rw-           5 2009/11/10 23:00:00 hello
+		want = `drwxrwxrwx          4,096 2009/11/10 23:00:00 .
+-rw-rw-rw-              5 2009/11/10 23:00:00 hello
 `
 	}
 	if diff := cmp.Diff(want, string(stdout)); diff != "" {

@@ -120,7 +120,14 @@ func (rt *Transfer) setPerms(f *File, perm fs.FileMode) error {
 	}
 
 	if !isLink {
-		if st.Mode().Perm() != perm { // only call Chmod if the permissions actually differ
+		// A change of the owner clears the setuid and setgid bits.
+		if st, err = rt.DestRoot.Lstat(f.Name); err != nil {
+			return err
+		}
+		if !rt.Opts.PreservePerms && st.IsDir() {
+			perm |= st.Mode() & fs.ModeSetgid // from the folder it is in
+		}
+		if st.Mode()&chmodBits != perm { // only call Chmod if the permissions actually differ
 			if err := rt.DestRoot.Chmod(f.Name, perm); err != nil {
 				return err
 			}
@@ -133,11 +140,15 @@ func (rt *Transfer) setPerms(f *File, perm fs.FileMode) error {
 // rsync/generator.c:recv_generator
 func (rt *Transfer) recvGenerator(idx int, f *File) error {
 	if rt.listOnly() {
-		fmt.Fprintf(rt.Env.Stdout, "%s %11.0f %s %s\n",
-			f.FileMode().String(),
-			float64(f.Length), // TODO: rsync prints decimal separators
+		name := f.Name
+		if f.LinkTarget != "" {
+			name += " -> " + f.LinkTarget
+		}
+		fmt.Fprintf(rt.Env.Stdout, "%s %14s %s %s\n",
+			listedMode(f.Mode),
+			listedSize(f.Length),
 			f.ModTime.Format("2006/01/02 15:04:05"),
-			f.Name)
+			name)
 		return nil
 	}
 	if rt.Opts.DebugGTE(rsyncopts.DEBUG_GENR, 1) {
@@ -169,7 +180,7 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 			if rt.Opts.DebugGTE(rsyncopts.DEBUG_GENR, 1) {
 				rt.Logger.Printf("MkdirAll(%s, %v)", f.Name, perm)
 			}
-			if err := rt.DestRoot.MkdirAll(f.Name, perm); err != nil {
+			if err := rt.DestRoot.MkdirAll(f.Name, perm.Perm()); err != nil {
 				// TODO: EEXIST is okay
 				return err
 			}

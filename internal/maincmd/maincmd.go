@@ -99,7 +99,7 @@ func Main(ctx context.Context, osenv *rsyncos.Env, args []string, cfg *rsyncdcon
 			return nil, fmt.Errorf("protocol error: got %q, expected %q", got, want)
 		}
 		paths := remaining[1:]
-		if opts.Verbose() {
+		if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 			osenv.Logf("paths: %q", paths)
 		}
 		var roDirs, rwDirs []string

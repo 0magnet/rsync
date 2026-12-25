@@ -968,7 +968,7 @@ func (o *Options) gokrazyTable() []poptOption {
 		//{"compress-level", "", POPT_ARG_INT, &o.do_compression_level, 0},
 		//{"zl", "", POPT_ARG_INT, &o.do_compression_level, 0},
 
-		//{"", "P", POPT_ARG_NONE, nil, 'P'},
+		{"", "P", POPT_ARG_NONE, nil, 'P'},
 		{"progress", "", POPT_ARG_VAL, &o.do_progress, 1},
 		{"no-progress", "", POPT_ARG_VAL, &o.do_progress, 0},
 		{"partial", "", POPT_ARG_VAL, &o.keep_partial, 1},
@@ -1584,6 +1584,16 @@ func (pc *Context) ParseArguments(osenv *rsyncos.Env, args []string) error {
 
 	if err := opts.setOutputVerbosity(DEFAULT_PRIORITY); err != nil {
 		return err
+	}
+
+	// One path only lists what is there. As in rsync, that is a recursion
+	// whose filter ends it below the first level.
+	if len(pc.RemainingArgs) == 1 && opts.am_server == 0 && opts.am_daemon == 0 {
+		opts.list_only = 1
+		if opts.recurse == 0 {
+			opts.recurse = 1
+			opts.filterRules = append(opts.filterRules, "- /*/*")
+		}
 	}
 
 	if opts.recurse != 0 {

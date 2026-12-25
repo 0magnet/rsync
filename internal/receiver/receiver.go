@@ -40,7 +40,7 @@ func (rt *Transfer) RecvFiles(fileList []*File) error {
 		if rt.Opts.DebugGTE(rsyncopts.DEBUG_RECV, 1) {
 			rt.Logger.Printf("receiving file idx=%d: %+v", idx, fileList[idx])
 		}
-		if rt.Opts.Progress {
+		if (rt.Opts.Progress || rt.Opts.Verbose) && !rt.Opts.Server && !rt.Opts.DryRun {
 			fmt.Fprintln(rt.Env.Stdout, fileList[idx].Name)
 		}
 		if err := rt.recvFile1(fileList[idx]); err != nil {

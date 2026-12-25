@@ -437,7 +437,7 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 		}
 		destPath = module.Path
 	}
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		s.logger.Printf("handleConnReceiver(module=%+v, destPath=%q)", module, destPath)
 	}
 
@@ -446,7 +446,8 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 	}
 
 	rt := &receiver.Transfer{
-		Logger: s.logger,
+		Logger:    s.logger,
+		PermsOnly: !implicitModule,
 		Opts: &receiver.TransferOpts{
 			DryRun:   opts.DryRun(),
 			Server:   opts.Server(),
@@ -521,7 +522,7 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 				rt.Dest = filepath.Join(rt.Dest, name)
 			}
 			rt.DestRoot = subRoot
-			if opts.Verbose() {
+			if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 				s.logger.Printf("opened subdirectory %q", rt.Dest)
 			}
 		}
@@ -540,21 +541,21 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 	}
 
 	// receive file list
-	if opts.InfoGTE(rsyncopts.INFO_FLIST, 1) {
+	if opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
 		s.logger.Printf("receiving file list")
 	}
 	fileList, err := rt.ReceiveFileList()
 	if err != nil {
 		return err
 	}
-	if opts.InfoGTE(rsyncopts.INFO_FLIST, 1) {
+	if opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
 		s.logger.Printf("received %d names", len(fileList))
 	}
 	stats, err := rt.Do(c, fileList, true)
 	if err != nil {
 		return err
 	}
-	if opts.InfoGTE(rsyncopts.INFO_STATS, 1) {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		s.logger.Printf("stats: %+v", stats)
 	}
 	return nil

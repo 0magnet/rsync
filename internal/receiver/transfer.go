@@ -46,7 +46,9 @@ type Transfer struct {
 	Dest     string
 	DestRoot *os.Root
 	Env      *rsyncos.Env
-	Progress progress.Printer
+	// PermsOnly leaves out the setuid, setgid and sticky bits of the sender.
+	PermsOnly bool
+	Progress  progress.Printer
 	// Filter keeps what it excludes from being deleted. It may be nil.
 	Filter *filter.List
 

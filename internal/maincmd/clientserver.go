@@ -44,8 +44,8 @@ func socketClient(ctx context.Context, osenv *rsyncos.Env, opts *rsyncopts.Optio
 	dialFn := dialer.DialContext
 	if osenv.DialContext != nil {
 		dialFn = osenv.DialContext
-		osenv.Logf("Opening TCP connection to %s%s (via custom DialContext)", host, timeoutStr)
-	} else {
+	}
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("Opening TCP connection to %s%s", host, timeoutStr)
 	}
 	conn, err := dialFn(ctx, "tcp", host)
@@ -83,7 +83,9 @@ func StartInbandExchange(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.Re
 	if idx := strings.IndexByte(module, '/'); idx > -1 {
 		module = module[:idx]
 	}
-	osenv.Logf("rsync module %q, path %q", module, remotePath)
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
+		osenv.Logf("rsync module %q, path %q", module, remotePath)
+	}
 
 	rd := bufio.NewReader(conn)
 
@@ -112,7 +114,7 @@ func StartInbandExchange(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.Re
 		return false, fmt.Errorf("server version %d too old", remoteProtocol)
 	}
 
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("(Client) Protocol versions: remote=%d, negotiated=%d", remoteProtocol, rsync.ProtocolVersion)
 		osenv.Logf("Client checksum: md4")
 	}
@@ -156,7 +158,7 @@ func StartInbandExchange(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.Re
 	sargv := opts.ServerOptions()
 	sargv = append(sargv, ".")
 	sargv = append(sargv, remotePath)
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("sending daemon args: %s", sargv)
 	}
 	for _, argv := range sargv {

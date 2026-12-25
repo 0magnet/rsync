@@ -28,31 +28,35 @@ import (
 
 // rsync/main.c:start_client
 func rsyncMain(ctx context.Context, osenv *rsyncos.Env, opts *rsyncopts.Options, sources []string, dest string) (*rsyncstats.TransferStats, error) {
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("dest: %q, sources: %q", dest, sources)
 		osenv.Logf("opts: %+v", opts)
 	}
 	// Guaranteed to be non-empty by caller of rsyncMain().
 	src := sources[0]
 
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("processing src=%s", src)
 	}
 	daemonConnection := 0 // no daemon
 	host, path, port, err := checkForHostspec(src)
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("host=%q, path=%q, port=%d, err=%v", host, path, port, err)
 	}
-	if err != nil {
+	if err != nil && dest == "" {
+		// List a local folder: the other end of the pipe sends it.
+		host, path, port = "", src, 0
+		opts.SetLocalServer()
+	} else if err != nil {
 		// source is local, check dest arg
 		opts.SetSender()
 		// TODO: remote_argv == "."?
 		host, path, port, err = checkForHostspec(dest)
-		if opts.Verbose() {
+		if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 			osenv.Logf("host=%q, path=%q, port=%d, err=%v", host, path, port, err)
 		}
 		if path == "" {
-			if opts.Verbose() {
+			if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 				osenv.Logf("source and dest are both local!")
 			}
 			host = ""
@@ -157,6 +161,13 @@ func rsyncMain(ctx context.Context, osenv *rsyncos.Env, opts *rsyncopts.Options,
 		negotiate = false // already done
 	}
 	stats, err := ClientRun(osenv, opts, conn, paths, negotiate)
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		// The other side ended first, so its status says more.
+		wc.Close()
+		if otherErr := rc.Close(); otherErr != nil {
+			err = fmt.Errorf("the other side ended early: %w", otherErr)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +180,7 @@ func rsyncMain(ctx context.Context, osenv *rsyncos.Env, opts *rsyncopts.Options,
 
 // rsync/main.c:do_cmd
 func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path string, daemonConnection int) (*serverOutput, io.WriteCloser, error) {
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("doCmd(machine=%q, user=%q, path=%q, daemonConnection=%d)",
 			machine, user, path, daemonConnection)
 	}
@@ -223,7 +234,7 @@ func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path stri
 		args = append(args, path)
 	}
 
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("args: %q", args)
 	}
 
@@ -272,6 +283,14 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		Reader: conn,
 	}
 	stats, err := clientRun(osenv, opts, conn, mrd, paths, negotiate)
+	if stats != nil && opts.Verbose() {
+		sent, received := stats.Written, stats.Read
+		if !opts.Sender() {
+			// These are the numbers of the server.
+			sent, received = received, sent
+		}
+		fmt.Fprintf(osenv.Stdout, "\nsent %d bytes  received %d bytes  total size %d\n", sent, received, stats.Size)
+	}
 	if err == nil && mrd.Problems > 0 {
 		return stats, errors.New("some files were not transferred, see the messages above")
 	}
@@ -294,7 +313,7 @@ func clientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		if err != nil {
 			return nil, err
 		}
-		if opts.Verbose() {
+		if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 			osenv.Logf("remote protocol: %d", remoteProtocol)
 		}
 	}
@@ -335,7 +354,7 @@ func clientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 			Env:      osenv,
 			Progress: progress.NewPrinter(osenv.Stdout, time.Now),
 		}
-		if opts.Verbose() {
+		if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 			osenv.Logf("sender(paths=%q)", paths)
 		}
 
@@ -407,7 +426,7 @@ func clientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		Seed:     seed,
 		Progress: progress.NewPrinter(osenv.Stdout, time.Now),
 	}
-	if opts.Verbose() {
+	if opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		osenv.Logf("receiving to dest=%s", rt.Dest)
 	}
 	if rt.Dest == "" {

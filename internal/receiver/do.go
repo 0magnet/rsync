@@ -87,7 +87,7 @@ func (rt *Transfer) report(c *rsyncwire.Conn) (*rsyncstats.TransferStats, error)
 	if err != nil {
 		return nil, err
 	}
-	if rt.Opts.InfoGTE(rsyncopts.INFO_STATS, 1) {
+	if rt.Opts.DebugGTE(rsyncopts.DEBUG_CMD, 1) {
 		rt.Logger.Printf("server sent stats: read=%d, written=%d, size=%d", read, written, size)
 	}
 

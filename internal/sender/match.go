@@ -51,9 +51,8 @@ func (st *Transfer) hashSearch(targets []target, tagTable map[uint16]int, head r
 	}
 
 	if !st.Opts.Server() &&
-		st.Opts.InfoGTE(rsyncopts.INFO_NAME, 1) &&
-		st.Opts.InfoGTE(rsyncopts.INFO_PROGRESS, 1) {
-		fmt.Fprintln(st.Env.Stdout, fl.path)
+		st.Opts.InfoGTE(rsyncopts.INFO_NAME, 1) {
+		fmt.Fprintln(st.Env.Stdout, fl.Wpath)
 	}
 
 	// sum_init()
