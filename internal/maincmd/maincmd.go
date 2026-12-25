@@ -13,13 +13,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gokrazy/rsync/internal/anonssh"
-	"github.com/gokrazy/rsync/internal/restrict"
-	"github.com/gokrazy/rsync/internal/rsyncdconfig"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsyncstats"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/anonssh"
+	"github.com/0magnet/rsync/internal/restrict"
+	"github.com/0magnet/rsync/internal/rsyncdconfig"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncstats"
+	"github.com/0magnet/rsync/rsyncd"
 
 	// For profiling and debugging
 	_ "net/http/pprof"

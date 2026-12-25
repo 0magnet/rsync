@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gokrazy/rsync/internal/rsyncdconfig"
-	"github.com/gokrazy/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncdconfig"
+	"github.com/0magnet/rsync/internal/rsyncos"
 	"github.com/google/shlex"
 	"golang.org/x/crypto/ssh"
 )

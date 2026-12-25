@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/gokrazy/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncos"
 )
 
 // rsync.h:msgcode enum

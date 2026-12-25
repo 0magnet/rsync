@@ -1,8 +1,8 @@
 package sender
 
 import (
-	"github.com/gokrazy/rsync"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/rsyncopts"
 )
 
 // rsync/token.c:simple_send_token

@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"syscall"
 
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/rsyncd"
 	"golang.org/x/sys/unix"
 )
 

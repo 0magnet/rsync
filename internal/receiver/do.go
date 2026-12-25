@@ -5,9 +5,9 @@ import (
 	"os"
 	"sync"
 
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncstats"
-	"github.com/gokrazy/rsync/internal/rsyncwire"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncstats"
+	"github.com/0magnet/rsync/internal/rsyncwire"
 	"golang.org/x/sync/errgroup"
 )
 

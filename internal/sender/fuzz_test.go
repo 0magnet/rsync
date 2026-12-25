@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gokrazy/rsync/internal/log"
-	"github.com/gokrazy/rsync/internal/progress"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsyncwire"
+	"github.com/0magnet/rsync/internal/log"
+	"github.com/0magnet/rsync/internal/progress"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncwire"
 )
 
 type nopCloser struct{}

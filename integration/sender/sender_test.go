@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/internal/testlogger"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/internal/testlogger"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -359,7 +359,7 @@ func TestSenderRelative(t *testing.T) {
 }
 
 // TestSenderNamedSourceParentUnreadable is a regression test for
-// https://github.com/gokrazy/rsync/issues/66: syncing a named directory (no
+// https://github.com/0magnet/rsync/issues/66: syncing a named directory (no
 // trailing slash) must not require access to the source’s parent directory.
 //
 // The sender allowlists the source itself for Landlock, but not its parent, so

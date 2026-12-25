@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gokrazy/rsync"
-	"github.com/gokrazy/rsync/internal/restrict"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsyncstats"
+	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/restrict"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncstats"
 )
 
 // rsync/clientserver.c:start_socket_client

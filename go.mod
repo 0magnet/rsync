@@ -1,4 +1,4 @@
-module github.com/gokrazy/rsync
+module github.com/0magnet/rsync
 
 go 1.27.0
 

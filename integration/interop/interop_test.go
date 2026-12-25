@@ -12,10 +12,10 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gokrazy/rsync/internal/rsyncdconfig"
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/internal/testlogger"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/rsyncdconfig"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/internal/testlogger"
+	"github.com/0magnet/rsync/rsyncd"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -715,7 +715,7 @@ func TestInteropRemoteDaemon(t *testing.T) {
 		t.Skip("stdin not supported on Windows")
 	}
 
-	rsyncBin := rsynctest.TridgeOrGTFO(t, "https://github.com/gokrazy/rsync/issues/33")
+	rsyncBin := rsynctest.TridgeOrGTFO(t, "https://github.com/0magnet/rsync/issues/33")
 
 	tmp, source, dest := createSourceFiles(t)
 

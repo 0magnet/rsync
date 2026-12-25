@@ -23,9 +23,9 @@ import (
 	"io"
 	"net"
 
-	"github.com/gokrazy/rsync/internal/maincmd"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsyncstats"
+	"github.com/0magnet/rsync/internal/maincmd"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncstats"
 )
 
 // Cmd represents an rsync invocation being prepared or run.

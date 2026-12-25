@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsynctest"
 )
 
 func FuzzParseArguments(f *testing.F) {

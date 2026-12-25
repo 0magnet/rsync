@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/gokrazy/rsync/rsynccmd"
+	"github.com/0magnet/rsync/rsynccmd"
 )
 
 func main() {

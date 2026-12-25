@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/rsyncd"
 )
 
 func TestContextCancellation(t *testing.T) {

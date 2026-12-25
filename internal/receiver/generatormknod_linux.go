@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"syscall"
 
-	"github.com/gokrazy/rsync"
+	"github.com/0magnet/rsync"
 	"golang.org/x/sys/unix"
 )
 

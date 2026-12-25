@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gokrazy/rsync/internal/rsyncostest"
+	"github.com/0magnet/rsync/internal/rsyncostest"
 	"github.com/google/go-cmp/cmp"
 )
 

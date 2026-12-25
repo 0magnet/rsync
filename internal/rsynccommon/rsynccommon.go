@@ -5,7 +5,7 @@ package rsynccommon
 import (
 	"math"
 
-	"github.com/gokrazy/rsync"
+	"github.com/0magnet/rsync"
 )
 
 const blockSize = 700 // rsync/rsync.h

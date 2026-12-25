@@ -5,7 +5,7 @@ import (
 	"os/user"
 	"strconv"
 
-	"github.com/gokrazy/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncopts"
 )
 
 type mapping struct {

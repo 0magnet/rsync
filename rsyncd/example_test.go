@@ -6,7 +6,7 @@ import (
 	"net"
 	"testing/fstest"
 
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/rsyncd"
 )
 
 func ExampleNewServer() {

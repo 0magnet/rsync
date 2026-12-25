@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/internal/testlogger"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/internal/testlogger"
 )
 
 func TestMain(m *testing.M) {

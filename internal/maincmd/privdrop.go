@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"syscall"
 
-	"github.com/gokrazy/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncos"
 )
 
 func dropPrivileges(osenv *rsyncos.Env) error {

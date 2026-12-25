@@ -7,10 +7,10 @@ import (
 	"os"
 	"sort"
 
-	"github.com/gokrazy/rsync"
-	"github.com/gokrazy/rsync/internal/rsyncchecksum"
-	"github.com/gokrazy/rsync/internal/rsynccommon"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/rsyncchecksum"
+	"github.com/0magnet/rsync/internal/rsynccommon"
+	"github.com/0magnet/rsync/internal/rsyncopts"
 	"github.com/mmcloughlin/md4"
 	"golang.org/x/sync/errgroup"
 )

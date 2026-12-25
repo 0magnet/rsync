@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/rsyncd"
 )
 
 func TestReceiverSparse(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 	"io"
 	"os"
 
-	"github.com/gokrazy/rsync/internal/maincmd"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsyncstats"
+	"github.com/0magnet/rsync/internal/maincmd"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncstats"
 )
 
 // Option specifies the client options.
@@ -107,7 +107,7 @@ type Result struct {
 // also https://michael.stapelberg.ch/posts/2022-07-02-rsync-how-does-it-work/.
 //
 // If you just want to transfer some data from an already running rsync server
-// or remote system, use the [github.com/gokrazy/rsync/rsynccmd] package
+// or remote system, use the [github.com/0magnet/rsync/rsynccmd] package
 // instead, which will take care of starting rsync as a subprocess (locally or
 // remotely), or of connecting to an rsync daemon via TCP.
 //

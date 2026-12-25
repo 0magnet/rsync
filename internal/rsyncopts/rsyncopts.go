@@ -17,8 +17,8 @@ import (
 	"syscall"
 	"unicode"
 
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/version"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/version"
 )
 
 type ExitError struct {
@@ -529,7 +529,7 @@ In addition, the following gokrazy-specific flags are supported:
   --gokr.modulemap         <modulename>=<path> pairs for quick setup of the server,
                            without a config file
 
-See https://github.com/gokrazy/rsync for updates, bug reports, and answers
+See https://github.com/0magnet/rsync for updates, bug reports, and answers
 `
 }
 
@@ -711,7 +711,7 @@ In addition, the following gokrazy-specific flags are supported:
   --gokr.dont_restrict     do not restrict file system access to source/dest
                            where available (e.g. with Landlock on Linux)
 
-See https://github.com/gokrazy/rsync for updates, bug reports, and answers
+See https://github.com/0magnet/rsync for updates, bug reports, and answers
 `
 }
 
@@ -954,7 +954,7 @@ func (o *Options) gokrazyTable() []poptOption {
 		//{"no-y", "", POPT_ARG_VAL, &o.fuzzy_basis, 0},
 
 		// Regarding compression support, see:
-		// https://github.com/gokrazy/rsync/issues/35#issuecomment-2988582190
+		// https://github.com/0magnet/rsync/issues/35#issuecomment-2988582190
 		//
 		//{"compress", "z", POPT_ARG_NONE, nil, 'z'},
 		//{"old-compress", "", POPT_ARG_NONE, nil, OPT_OLD_COMPRESS},

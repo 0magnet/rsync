@@ -11,14 +11,14 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gokrazy/rsync"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/internal/rsyncostest"
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/internal/testlogger"
-	"github.com/gokrazy/rsync/rsyncclient"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/internal/rsyncostest"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/internal/testlogger"
+	"github.com/0magnet/rsync/rsyncclient"
+	"github.com/0magnet/rsync/rsyncd"
 	"github.com/google/go-cmp/cmp"
 )
 

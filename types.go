@@ -3,7 +3,7 @@ package rsync
 import (
 	"fmt"
 
-	"github.com/gokrazy/rsync/internal/rsyncwire"
+	"github.com/0magnet/rsync/internal/rsyncwire"
 )
 
 // rsync/rsync.h:struct sum_buf

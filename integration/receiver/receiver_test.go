@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gokrazy/rsync/internal/rsyncdconfig"
-	"github.com/gokrazy/rsync/internal/rsynctest"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/rsyncdconfig"
+	"github.com/0magnet/rsync/internal/rsynctest"
+	"github.com/0magnet/rsync/rsyncd"
 	"github.com/google/go-cmp/cmp"
 )
 

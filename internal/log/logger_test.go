@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
-	"github.com/gokrazy/rsync/internal/log"
+	"github.com/0magnet/rsync/internal/log"
 )
 
 type fakeLogger struct {

@@ -9,8 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gokrazy/rsync"
-	"github.com/gokrazy/rsync/internal/rsyncopts"
+	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/rsyncopts"
 	"github.com/mmcloughlin/md4"
 )
 

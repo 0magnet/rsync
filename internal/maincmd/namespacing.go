@@ -10,8 +10,8 @@ import (
 	"os/exec"
 	"strconv"
 
-	"github.com/gokrazy/rsync/internal/rsyncos"
-	"github.com/gokrazy/rsync/rsyncd"
+	"github.com/0magnet/rsync/internal/rsyncos"
+	"github.com/0magnet/rsync/rsyncd"
 )
 
 func namespace(osenv *rsyncos.Env, modules []rsyncd.Module, listen string) error {

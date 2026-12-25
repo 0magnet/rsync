@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gokrazy/rsync/internal/rsyncwire"
+	"github.com/0magnet/rsync/internal/rsyncwire"
 )
 
 type filterRuleList struct {
