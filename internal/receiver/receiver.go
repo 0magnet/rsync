@@ -102,7 +102,9 @@ func (rt *Transfer) recvFile1(f *File) error {
 	if err != nil && !os.IsNotExist(err) {
 		rt.Logger.Printf("opening local file failed, continuing: %v", err)
 	}
-	defer localFile.Close()
+	if localFile != nil { // TinyGo crashes when closing a nil file
+		defer localFile.Close()
+	}
 	if err := rt.receiveData(f, localFile, perm); err != nil {
 		return err
 	}
