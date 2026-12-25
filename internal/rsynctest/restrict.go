@@ -1,3 +1,5 @@
+//go:build linux && landlock
+
 package rsynctest
 
 import (
