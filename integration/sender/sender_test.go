@@ -14,6 +14,7 @@ import (
 
 	"github.com/0magnet/rsync/internal/rsynctest"
 	"github.com/0magnet/rsync/internal/testlogger"
+	"github.com/0magnet/rsync/rsynccmd"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -491,7 +492,13 @@ func TestSenderTraversal(t *testing.T) {
 		"rsync://localhost:" + srv.Port + "/interop/../",
 		dest + "/",
 	}
-	rsynctest.Run(t, args...)
+	cmd := rsynccmd.Command(args[0], args[1:]...)
+	cmd.Stdout = testlogger.New(t)
+	cmd.Stderr = testlogger.New(t)
+	cmd.DontRestrict = true
+	if _, err := cmd.Run(t.Context()); err == nil {
+		t.Error("no error for a path outside of the module")
+	}
 
 	passwd := filepath.Join(dest, "passwd")
 
