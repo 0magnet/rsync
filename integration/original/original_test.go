@@ -280,3 +280,22 @@ func TestList(t *testing.T) {
 		}
 	}
 }
+
+// TestMissingSource copies the other sources, deletes nothing and fails.
+func TestMissingSource(t *testing.T) {
+	for _, at := range []int{0, 1} {
+		src, dst := trees(t)
+		sources := []string{src + "/sub/"}
+		sources = slices.Insert(sources, at, src+"/missing")
+		cmd := rsynccmd.Command("rsync", append(append([]string{"-a", "--delete"}, sources...), dst)...)
+		cmd.Stdout, cmd.Stderr, cmd.DontRestrict = discard{io.Discard}, discard{io.Discard}, true
+		if _, err := cmd.Run(context.Background()); err == nil {
+			t.Error("no error for the missing source")
+		}
+		for _, name := range []string{"b.txt", "old.txt"} {
+			if _, err := os.Stat(filepath.Join(dst, name)); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+}

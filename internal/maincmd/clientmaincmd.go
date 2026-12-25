@@ -433,7 +433,7 @@ func clientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		// just listing modules, not transferring anything
 	} else {
 		if err := os.MkdirAll(rt.Dest, 0755); err != nil {
-			return nil, fmt.Errorf("MkdirAll(dest=%s): %v", rt.Dest, err)
+			return nil, fmt.Errorf("cannot make the destination: %v", err)
 		}
 		rt.DestRoot, err = os.OpenRoot(rt.Dest)
 		if err != nil {

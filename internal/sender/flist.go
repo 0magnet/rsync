@@ -1,7 +1,7 @@
 package sender
 
 import (
-	"fmt"
+	"errors"
 	"io/fs"
 	"os"
 	"os/user"
@@ -66,6 +66,8 @@ func getStrip(requested string) string {
 	return ""
 }
 
+var errSource = errors.New("i/o error: requested module path is not accessible")
+
 type scopedWalker struct {
 	st        *Transfer
 	ioError   func(err error)
@@ -87,14 +89,14 @@ func (s *scopedWalker) walk() error {
 	if s.source == nil {
 		fi, err := os.Lstat(s.localDir)
 		if err != nil {
-			s.st.Logger.Printf("  Lstat(localDir=%q): %v", s.localDir, err)
-			return fmt.Errorf("i/o error: requested module path is not accessible")
+			s.st.Logger.Printf("cannot read %s: %v", s.localDir, err)
+			return errSource
 		}
 		if fi.IsDir() {
 			root, err := os.OpenRoot(s.localDir)
 			if err != nil {
-				s.st.Logger.Printf("  OpenRoot(localDir=%q): %v", s.localDir, err)
-				return fmt.Errorf("i/o error: requested module path is not accessible")
+				s.st.Logger.Printf("cannot read %s: %v", s.localDir, err)
+				return errSource
 			}
 			s.source = newOSRootSource(root)
 		} else {
@@ -105,8 +107,8 @@ func (s *scopedWalker) walk() error {
 	if s.subdir != "." {
 		sub, err := newSubSource(s.source, s.subdir)
 		if err != nil {
-			s.st.Logger.Printf("  newSubSource(subdir=%q): %v", s.subdir, err)
-			return fmt.Errorf("i/o error: requested module path is not accessible")
+			s.st.Logger.Printf("cannot read %s: %v", s.subdir, err)
+			return errSource
 		}
 		s.source = sub
 	}
@@ -387,6 +389,7 @@ func (st *Transfer) SendFileList(localDir string, paths []string, excl *filter.L
 		st.unread++
 	}
 
+	unusable := 0
 	for _, requested := range paths {
 		subdir := "."
 		prefix := ""
@@ -439,7 +442,12 @@ func (st *Transfer) SendFileList(localDir string, paths []string, excl *filter.L
 			subdir:    subdir,
 			prefix:    prefix,
 		}
-		if err := sw.walk(); err != nil {
+		if err := sw.walk(); errors.Is(err, errSource) && unusable+1 < len(paths) {
+			// The other sources are copied all the same.
+			unusable++
+			ioErrors = 1
+			st.unread++
+		} else if err != nil {
 			return nil, err
 		}
 	}

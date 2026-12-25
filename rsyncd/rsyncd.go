@@ -482,7 +482,7 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 		Progress: progress.NewPrinter(io.Discard, time.Now),
 	}
 	if err := os.MkdirAll(rt.Dest, 0755); err != nil {
-		return fmt.Errorf("MkdirAll(dest=%s): %v", rt.Dest, err)
+		return fmt.Errorf("cannot make the destination: %v", err)
 	}
 	rt.DestRoot, err = os.OpenRoot(rt.Dest)
 	if err != nil {
