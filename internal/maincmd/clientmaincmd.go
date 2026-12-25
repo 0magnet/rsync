@@ -3,6 +3,7 @@ package maincmd
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/progress"
 	"github.com/0magnet/rsync/internal/receiver"
 	"github.com/0magnet/rsync/internal/restrict"
@@ -126,13 +128,15 @@ func rsyncMain(ctx context.Context, osenv *rsyncos.Env, opts *rsyncopts.Options,
 	defer rc.Close()
 	defer wc.Close()
 	stop := context.AfterFunc(ctx, func() {
-		rc.Close()
+		rc.kill()
 		wc.Close()
+		rc.Close()
 	})
 	defer stop()
 	conn := &readWriteCloser{
 		r: rc,
 		w: wc,
+		c: wc,
 	}
 
 	if osenv.Restrict() {
@@ -156,11 +160,15 @@ func rsyncMain(ctx context.Context, osenv *rsyncos.Env, opts *rsyncopts.Options,
 	if err != nil {
 		return nil, err
 	}
+	wc.Close()
+	if err := rc.Close(); err != nil {
+		return nil, fmt.Errorf("the other side reported a problem: %v", err)
+	}
 	return stats, nil
 }
 
 // rsync/main.c:do_cmd
-func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path string, daemonConnection int) (io.ReadCloser, io.WriteCloser, error) {
+func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path string, daemonConnection int) (*serverOutput, io.WriteCloser, error) {
 	if opts.Verbose() {
 		osenv.Logf("doCmd(machine=%q, user=%q, path=%q, daemonConnection=%d)",
 			machine, user, path, daemonConnection)
@@ -222,6 +230,7 @@ func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path stri
 	if opts.LocalServer() {
 		stdinrd, stdinwr := io.Pipe()
 		stdoutrd, stdoutwr := io.Pipe()
+		done := make(chan error, 1)
 		go func() {
 			defer stdinrd.Close()
 			defer stdoutwr.Close()
@@ -234,11 +243,9 @@ func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path stri
 				DontRestrict: true,
 			}
 			_, err := Main(context.Background(), osenv, args, nil)
-			if err != nil {
-				osenv.Logf("Main(): %v", err)
-			}
+			done <- err
 		}()
-		return stdoutrd, stdinwr, nil
+		return localOutput(stdoutrd, done), stdinwr, nil
 	}
 
 	ssh := exec.Command(args[0], args[1:]...)
@@ -255,19 +262,23 @@ func doCmd(osenv *rsyncos.Env, opts *rsyncopts.Options, machine, user, path stri
 		return nil, nil, err
 	}
 
-	go func() {
-		// TODO: correctly terminate the main process when the underlying SSH
-		// process exits.
-		if err := ssh.Wait(); err != nil {
-			osenv.Logf("remote shell exited: %v", err)
-		}
-	}()
-
-	return rc, wc, nil
+	return processOutput(ssh, rc), wc, nil
 }
 
 // rsync/main.c:client_run
 func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteCloser, paths []string, negotiate bool) (*rsyncstats.TransferStats, error) {
+	mrd := &rsyncwire.MultiplexReader{
+		Env:    osenv,
+		Reader: conn,
+	}
+	stats, err := clientRun(osenv, opts, conn, mrd, paths, negotiate)
+	if err == nil && mrd.Problems > 0 {
+		return stats, errors.New("some files were not transferred, see the messages above")
+	}
+	return stats, err
+}
+
+func clientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteCloser, mrd *rsyncwire.MultiplexReader, paths []string, negotiate bool) (*rsyncstats.TransferStats, error) {
 	crd := &rsyncwire.CountingReader{R: conn}
 	cwr := &rsyncwire.CountingWriter{W: conn}
 	c := &rsyncwire.Conn{
@@ -293,10 +304,6 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		return nil, fmt.Errorf("reading seed: %v", err)
 	}
 
-	mrd := &rsyncwire.MultiplexReader{
-		Env:    osenv,
-		Reader: conn,
-	}
 	// TODO: rearchitect such that our buffer can be smaller than the largest
 	// rsync message size
 	rd := bufio.NewReaderSize(mrd, 256*1024)
@@ -313,6 +320,11 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		BytesRead: crd.BytesRead,
 	}
 	c.Reader = crd
+
+	rules, err := filter.Parse(opts.FilterRules())
+	if err != nil {
+		return nil, err
+	}
 
 	if opts.Sender() {
 		st := &sender.Transfer{
@@ -344,7 +356,14 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 			}
 		}
 
-		stats, err := st.Do(crd, cwr, rsync.FileSystemRoot, paths, nil)
+		// The receiver wants the rules only to know what not to delete.
+		if opts.DeleteMode() {
+			if err := filter.Send(c, opts.FilterRules()); err != nil {
+				return nil, err
+			}
+		}
+
+		stats, err := st.Do(crd, cwr, rsync.FileSystemRoot, paths, rules)
 		if err != nil {
 			return nil, err
 		}
@@ -363,6 +382,7 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 			Progress: opts.Progress(),
 
 			DeleteMode:        opts.DeleteMode(),
+			UpdateOnly:        opts.UpdateOnly(),
 			PreserveGid:       opts.PreserveGid(),
 			PreserveUid:       opts.PreserveUid(),
 			PreserveLinks:     opts.PreserveLinks(),
@@ -381,6 +401,7 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 			DebugGTE: opts.DebugGTE,
 		},
 		Dest:     paths[0],
+		Filter:   rules,
 		Env:      osenv,
 		Conn:     c,
 		Seed:     seed,
@@ -407,12 +428,7 @@ func ClientRun(osenv *rsyncos.Env, opts *rsyncopts.Options, conn io.ReadWriteClo
 		}
 	}
 
-	for _, rule := range opts.FilterRules() {
-		c.WriteInt32(int32(len(rule)))
-		c.WriteString(rule)
-	}
-	const exclusionListEnd = 0
-	if err := c.WriteInt32(exclusionListEnd); err != nil {
+	if err := filter.Send(c, opts.FilterRules()); err != nil {
 		return nil, err
 	}
 

@@ -17,6 +17,7 @@ import (
 	"syscall"
 	"unicode"
 
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/rsyncos"
 	"github.com/0magnet/rsync/internal/version"
 )
@@ -934,8 +935,8 @@ func (o *Options) gokrazyTable() []poptOption {
 		{"filter", "f", POPT_ARG_STRING, nil, OPT_FILTER},
 		{"exclude", "", POPT_ARG_STRING, nil, OPT_EXCLUDE},
 		{"include", "", POPT_ARG_STRING, nil, OPT_INCLUDE},
-		//{"exclude-from", "", POPT_ARG_STRING, nil, OPT_EXCLUDE_FROM},
-		//{"include-from", "", POPT_ARG_STRING, nil, OPT_INCLUDE_FROM},
+		{"exclude-from", "", POPT_ARG_STRING, nil, OPT_EXCLUDE_FROM},
+		{"include-from", "", POPT_ARG_STRING, nil, OPT_INCLUDE_FROM},
 		//{"cvs-exclude", "C", POPT_ARG_NONE, &o.cvs_exclude, 0},
 		//{"whole-file", "W", POPT_ARG_VAL, &o.whole_file, 1},
 		//{"no-whole-file", "", POPT_ARG_VAL, &o.whole_file, 0},
@@ -1403,15 +1404,26 @@ func (pc *Context) ParseArguments(osenv *rsyncos.Env, args []string) error {
 			return nil
 
 		case OPT_FILTER:
-			opts.filterRules = append(opts.filterRules, pc.poptGetOptArg())
+			rule, err := filter.Normalize(pc.poptGetOptArg())
+			if err != nil {
+				return err
+			}
+			opts.filterRules = append(opts.filterRules, rule)
 		case OPT_EXCLUDE:
 			opts.filterRules = append(opts.filterRules, "- "+pc.poptGetOptArg())
 		case OPT_INCLUDE:
 			opts.filterRules = append(opts.filterRules, "+ "+pc.poptGetOptArg())
 
-		case OPT_INCLUDE_FROM,
-			OPT_EXCLUDE_FROM:
-			return errNotYetImplemented
+		case OPT_INCLUDE_FROM, OPT_EXCLUDE_FROM:
+			prefix := "- "
+			if opt == OPT_INCLUDE_FROM {
+				prefix = "+ "
+			}
+			rules, err := filter.FromFile(pc.poptGetOptArg(), prefix)
+			if err != nil {
+				return err
+			}
+			opts.filterRules = append(opts.filterRules, rules...)
 
 		case 'a':
 			if opts.recurse == 0 {
@@ -1583,6 +1595,10 @@ func (pc *Context) ParseArguments(osenv *rsyncos.Env, args []string) error {
 		} else {
 			opts.xfer_dirs = 0
 		}
+	}
+
+	if opts.delete_mode != 0 && opts.xfer_dirs == 0 {
+		return errors.New("--delete does not work without --recursive (-r) or --dirs (-d)")
 	}
 
 	if opts.relative_paths < 0 {

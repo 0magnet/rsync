@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/0magnet/rsync/internal/rsyncos"
 )
@@ -42,6 +43,21 @@ func (w *MultiplexWriter) Close() error { return w.Writer.Close() }
 type MultiplexReader struct {
 	Env    *rsyncos.Env
 	Reader io.Reader
+
+	// Problems counts the error messages of the peer. As in rsync, one file
+	// with a problem does not end the transfer.
+	Problems int
+	problem  string // the last one
+}
+
+// printable keeps a message of the peer from controlling the terminal.
+func printable(message []byte) string {
+	return strings.Map(func(r rune) rune {
+		if r < ' ' && r != '\t' && r != '\n' || r >= 0x7f && r < 0xa0 {
+			return '?'
+		}
+		return r
+	}, strings.TrimRight(string(message), "\n"))
 }
 
 // rsync.h defines IO_BUFFER_SIZE as 32 * 1024, but gokr-rsyncd increases it to
@@ -74,32 +90,39 @@ func (w *MultiplexReader) ReadMsg() (tag uint8, p []byte, err error) {
 }
 
 func (w *MultiplexReader) Read(p []byte) (n int, err error) {
-	tag, payload, err := w.ReadMsg()
-	if err != nil {
-		return 0, err
+	for {
+		tag, payload, err := w.ReadMsg()
+		if err != nil {
+			if w.Problems > 0 {
+				// The peer gave its reason and left.
+				return 0, fmt.Errorf("%s", w.problem)
+			}
+			return 0, err
+		}
+		switch tag {
+		case MsgError:
+			w.Problems++
+			w.problem = printable(payload)
+			w.Env.Logf("%s", w.problem)
+		case MsgInfo:
+			w.Env.Logf("info: %s", printable(payload))
+		case MsgSuccess:
+			// openrsync after 7c31e9525e89515401257621ddd7fb9f8019818d
+			// ("Massive up-merge of Apple's openrsync") started
+			// sending MsgSuccess unconditionally after every file.
+			// Ignore MsgSuccess for now to restore compatibility.
+		case MsgData:
+			if len(payload) == 0 {
+				continue
+			}
+			if len(p) < len(payload) {
+				return 0, fmt.Errorf("not enough buffer space! %d < %d", len(p), len(payload))
+			}
+			return copy(p, payload), nil
+		default:
+			return 0, fmt.Errorf("unexpected tag: got %v, want %v", tag, MsgData)
+		}
 	}
-	switch tag {
-	case MsgError:
-		return 0, fmt.Errorf("%s", payload)
-	case MsgInfo:
-		w.Env.Logf("info: %s", payload)
-		// io.ReadFull will call Read again
-		return 0, nil
-	case MsgSuccess:
-		// openrsync after 7c31e9525e89515401257621ddd7fb9f8019818d
-		// ("Massive up-merge of Apple's openrsync") started
-		// sending MsgSuccess unconditionally after every file.
-		// Ignore MsgSuccess for now to restore compatibility.
-		return 0, nil
-	case MsgData:
-		// continues below
-	default:
-		return 0, fmt.Errorf("unexpected tag: got %v, want %v", tag, MsgData)
-	}
-	if len(p) < len(payload) {
-		panic(fmt.Sprintf("not enough buffer space! %d < %d", len(p), len(payload)))
-	}
-	return copy(p, payload), nil
 }
 
 type Buffer struct {

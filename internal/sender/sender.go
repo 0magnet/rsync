@@ -98,6 +98,7 @@ func (st *Transfer) SendFiles(fileList *fileList) error {
 				// OpenFile() failed. Log the error (server side only) and
 				// proceed. Only starting with protocol 30, an I/O error flag is
 				// sent after the file transfer phase.
+				st.unread++
 				if os.IsNotExist(err) {
 					st.Logger.Printf("file has vanished: %s", fl.path)
 				} else {

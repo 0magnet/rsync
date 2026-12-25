@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/log"
 	"github.com/0magnet/rsync/internal/progress"
 	"github.com/0magnet/rsync/internal/receiver"
@@ -453,6 +454,7 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 			Progress: opts.Progress(),
 
 			DeleteMode:       opts.DeleteMode(),
+			UpdateOnly:       opts.UpdateOnly(),
 			PreserveGid:      opts.PreserveGid(),
 			PreserveUid:      opts.PreserveUid(),
 			PreserveLinks:    opts.PreserveLinks(),
@@ -531,11 +533,10 @@ func (s *Server) handleConnReceiver(module *Module, crd *rsyncwire.CountingReade
 
 	if opts.DeleteMode() {
 		// receive the exclusion list (openrsync’s is always empty)
-		exclusionList, err := sender.RecvFilterList(c)
+		rt.Filter, err = filter.Receive(c)
 		if err != nil {
 			return err
 		}
-		s.logger.Printf("exclusion list read (entries: %d)", len(exclusionList.Filters))
 	}
 
 	// receive file list
@@ -584,18 +585,19 @@ func (s *Server) handleConnSender(module *Module, crd *rsyncwire.CountingReader,
 		st.Source = sender.NewFSSource(module.FS)
 	}
 
-	exclusionList, err := sender.RecvFilterList(st.Conn)
+	exclusionList, err := filter.Receive(st.Conn)
 	if err != nil {
 		return err
 	}
-	st.Logger.Printf("exclusion list read (entries: %d)", len(exclusionList.Filters))
 
 	stats, err := st.Do(crd, cwr, module.Path, paths, exclusionList)
 	if err != nil {
 		return err
 	}
 
-	s.logger.Printf("handleConnSender done. stats: %+v", stats)
+	if opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
+		s.logger.Printf("handleConnSender done. stats: %+v", stats)
+	}
 
 	return nil
 }

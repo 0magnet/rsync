@@ -19,7 +19,9 @@ type target struct {
 
 // rsync/match.c:hash_search
 func (st *Transfer) hashSearch(targets []target, tagTable map[uint16]int, head rsync.SumHead, fileIndex int32, fl file) error {
-	st.Logger.Printf("hashSearch(path=%s, len(sums)=%d)", fl.path, len(head.Sums))
+	if st.Opts.DebugGTE(rsyncopts.DEBUG_DELTASUM, 1) {
+		st.Logger.Printf("hashSearch(path=%s, len(sums)=%d)", fl.path, len(head.Sums))
+	}
 	f, err := fl.source.Open(fl.path)
 	if err != nil {
 		return err
@@ -74,7 +76,9 @@ func (st *Transfer) hashSearch(targets []target, tagTable map[uint16]int, head r
 	var s1, s2 uint32
 	var offset int64
 	end := fi.Size() + 1 - head.Sums[len(head.Sums)-1].Len
-	st.Logger.Printf("last block len=%d, end=%d", head.Sums[len(head.Sums)-1].Len, end)
+	if st.Opts.DebugGTE(rsyncopts.DEBUG_DELTASUM, 1) {
+		st.Logger.Printf("last block len=%d, end=%d", head.Sums[len(head.Sums)-1].Len, end)
+	}
 
 	readChunk := func() error {
 		k = int(head.BlockLength)
@@ -235,7 +239,9 @@ Outer:
 
 	{
 		sum := h.Sum(nil)
-		st.Logger.Printf("sum: %x (len = %d)", sum, len(sum))
+		if st.Opts.DebugGTE(rsyncopts.DEBUG_DELTASUM, 1) {
+			st.Logger.Printf("sum: %x (len = %d)", sum, len(sum))
+		}
 		if _, err := st.Conn.Writer.Write(sum); err != nil {
 			return err
 		}

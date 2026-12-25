@@ -4,8 +4,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/BurntSushi/toml"
 	"github.com/0magnet/rsync/rsyncd"
+	"github.com/BurntSushi/toml"
 )
 
 type SSHListener struct {

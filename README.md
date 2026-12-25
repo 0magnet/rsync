@@ -1,5 +1,11 @@
 # gokrazy rsync
 
+This is a fork of [gokrazy/rsync](https://github.com/gokrazy/rsync) for
+[skywire](https://github.com/skycoin/skywire). It differs in what it does with
+`--exclude`, `--include`, `--filter`, `--delete`, `--update` and `--dry-run`:
+`integration/original` runs the same transfers through the original rsync and
+compares the results.
+
 [![Go Reference](https://pkg.go.dev/badge/github.com/gokrazy/rsync.svg)](https://pkg.go.dev/github.com/gokrazy/rsync)
 [![tests](https://github.com/gokrazy/rsync/actions/workflows/main.yml/badge.svg)](https://github.com/gokrazy/rsync/actions/workflows/main.yml)
 [![Sourcegraph](https://sourcegraph.com/github.com/gokrazy/rsync/-/badge.svg)](https://sourcegraph.com/github.com/gokrazy/rsync??badge)

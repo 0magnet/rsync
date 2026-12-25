@@ -45,6 +45,7 @@ type Transfer struct {
 	Conn      *rsyncwire.Conn
 	Seed      int32
 	lastMatch int64
+	unread    int // files and folders that could not be read
 }
 
 //func (rt *Transfer) listOnly() bool { return rt.Dest == "" }

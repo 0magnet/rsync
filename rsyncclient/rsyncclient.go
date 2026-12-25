@@ -49,6 +49,14 @@ func WithoutNegotiate() Option {
 	})
 }
 
+// WithPaths allows source and destination arguments between the options. They
+// are not used by [Client.Run]; the caller gets them from [Client.Paths].
+func WithPaths() Option {
+	return clientOptionFunc(func(c *Client) {
+		c.pathsAllowed = true
+	})
+}
+
 func DontRestrict() Option {
 	return clientOptionFunc(func(c *Client) {
 		c.osenv.DontRestrict = true
@@ -60,7 +68,16 @@ type Client struct {
 	opts      *rsyncopts.Options
 	negotiate bool
 	sender    bool
+
+	pathsAllowed bool
+	paths        []string
 }
+
+// Paths returns the arguments that are not options, see [WithPaths].
+func (c *Client) Paths() []string { return c.paths }
+
+// RemoteShell returns the value of -e (--rsh), or "".
+func (c *Client) RemoteShell() string { return c.opts.ShellCommand() }
 
 // New creates a new [Client]. You can call [Client.Run] one or more times with
 // the same [Client].
@@ -82,7 +99,8 @@ func New(args []string, opts ...Option) (*Client, error) {
 		return nil, err
 	}
 	c.opts = pc.Options
-	if len(pc.RemainingArgs) > 0 {
+	c.paths = pc.RemainingArgs
+	if len(pc.RemainingArgs) > 0 && !c.pathsAllowed {
 		return nil, fmt.Errorf("remaining args %q not permitted; specify them in Client.Run()", pc.RemainingArgs)
 	}
 	if c.sender {

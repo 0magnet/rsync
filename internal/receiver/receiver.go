@@ -53,9 +53,10 @@ func (rt *Transfer) RecvFiles(fileList []*File) error {
 	return nil
 }
 
+const partialDir = ".gokrazy_rsync_partial"
+
 func (rt *Transfer) partialName(name string) string {
 	dir, file := filepath.Split(name)
-	const partialDir = ".gokrazy_rsync_partial"
 	return filepath.Join(dir, partialDir, file)
 }
 

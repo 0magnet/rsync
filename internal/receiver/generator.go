@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 
@@ -52,7 +53,8 @@ func (rt *Transfer) GenerateFiles(fileList []*File) error {
 }
 
 func (rt *Transfer) touchUpDirs() error {
-	for _, d := range rt.retouchDirs {
+	// The deepest first: a parent may lose the permission to look inside.
+	for _, d := range slices.Backward(rt.retouchDirs) {
 		if rt.Opts.DebugGTE(rsyncopts.DEBUG_TIME, 2) {
 			rt.Logger.Printf("touchUpDirs: %s (%v)", d.f.Name, d.perm)
 		}
@@ -153,8 +155,8 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 		if err == nil && !st.IsDir() {
 			// A file (not a directory) with this name exists. Delete it so that
 			// we can create a directory instead.
-			if err := rt.DestRoot.Remove(f.Name); err != nil {
-				return fmt.Errorf("unlinking to make room for directory: %v", err)
+			if !rt.makeWay(f.Name, st) {
+				return nil
 			}
 			err = fmt.Errorf("file removed")
 		}
@@ -173,11 +175,12 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 			}
 			// fallthrough to setPerms and return nil
 		}
-		if perm&syscall.S_IWUSR == 0 {
+		if perm&syscall.S_IWUSR == 0 || rt.Opts.PreserveTimes {
 			// The directory is lacking write permission,
 			// so we need to create it writeable as long as
 			// we are creating files inside that directory.
-			// GenerateFiles will fix permissions afterwards.
+			// touchUpDirs will fix permissions afterwards, and the
+			// modification time, which those files change.
 			rt.retouchDirs = append(rt.retouchDirs, retouchDir{
 				f:    f,
 				perm: perm,
@@ -217,6 +220,12 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 		if rt.Opts.DebugGTE(rsyncopts.DEBUG_GENR, 1) {
 			rt.Logger.Printf("symlink %s -> %s", f.Name, f.LinkTarget)
 		}
+		if rt.Opts.DryRun {
+			return nil
+		}
+		if err == nil && st.IsDir() && !rt.makeWay(f.Name, st) {
+			return nil
+		}
 		if err := symlink(rt.DestRoot, f.LinkTarget, f.Name); err != nil {
 			return err
 		}
@@ -230,10 +239,13 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 		mode == rsync.S_IFBLK ||
 		mode == rsync.S_IFSOCK ||
 		mode == rsync.S_IFIFO) {
+		if rt.Opts.DryRun {
+			return nil
+		}
 		if err := rt.createDevice(f, st, perm); err != nil {
 			return err
 		}
-		return nil
+		return rt.setPerms(f, perm)
 	}
 
 	if rt.Opts.PreserveHardlinks {
@@ -263,6 +275,15 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 		return nil
 	}
 
+	// rsync/generator.c:recv_generator, update_only
+	if rt.Opts.UpdateOnly && err == nil && st.Mode().IsRegular() &&
+		st.ModTime().Truncate(time.Second).After(f.ModTime) {
+		if rt.Opts.InfoGTE(rsyncopts.INFO_SKIP, 1) {
+			rt.Logger.Printf("%s is newer", f.Name)
+		}
+		return nil
+	}
+
 	if rt.Opts.KeepPartial {
 		sent, err := rt.recvGeneratorPartial(idx, f)
 		if err != nil {
@@ -274,7 +295,8 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 		// no partial file? fall through.
 	}
 
-	if os.IsNotExist(err) {
+	// In a dry run, a file can be where the directory of f would be.
+	if os.IsNotExist(err) || err != nil && rt.Opts.DryRun {
 		return requestFullFile()
 	}
 	if err != nil {
@@ -284,13 +306,11 @@ func (rt *Transfer) recvGenerator(idx int, f *File) error {
 	if !st.Mode().IsRegular() {
 		// A non-regular file with this name exists. Delete it so that we can
 		// create our file instead.
-		if err := rt.DestRoot.Remove(f.Name); err != nil {
-			return fmt.Errorf("unlinking to make room for regular file: %v", err)
+		if !rt.Opts.DryRun && !rt.makeWay(f.Name, st) {
+			return nil
 		}
 		return requestFullFile()
 	}
-
-	// TODO: update-only check
 
 	skip, err := rt.skipFile(f, st)
 	if err != nil {

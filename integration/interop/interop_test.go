@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/BurntSushi/toml"
 	"github.com/0magnet/rsync/internal/rsyncdconfig"
 	"github.com/0magnet/rsync/internal/rsynctest"
 	"github.com/0magnet/rsync/internal/testlogger"
 	"github.com/0magnet/rsync/rsyncd"
+	"github.com/BurntSushi/toml"
 	"github.com/google/go-cmp/cmp"
 )
 

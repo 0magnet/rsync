@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/rsyncopts"
 	"github.com/0magnet/rsync/internal/rsyncstats"
 	"github.com/0magnet/rsync/internal/rsyncwire"
@@ -32,16 +33,18 @@ func (st *Transfer) handleStats(crd *rsyncwire.CountingReader, cwr *rsyncwire.Co
 }
 
 // rsync/main.c:client_run am_sender
-func (st *Transfer) Do(crd *rsyncwire.CountingReader, cwr *rsyncwire.CountingWriter, modPath string, paths []string, exclusionList *filterRuleList) (*rsyncstats.TransferStats, error) {
+func (st *Transfer) Do(crd *rsyncwire.CountingReader, cwr *rsyncwire.CountingWriter, modPath string, paths []string, exclusionList *filter.List) (*rsyncstats.TransferStats, error) {
 	if exclusionList == nil {
-		exclusionList = &filterRuleList{}
+		exclusionList = &filter.List{}
 	}
 
 	// “Update exchange” as per
 	// https://github.com/kristapsdz/openrsync/blob/master/rsync.5
 
 	// send file list
-	st.Logger.Printf("SendFileList(modPath=%q, paths=%q)", modPath, paths)
+	if st.Opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
+		st.Logger.Printf("SendFileList(modPath=%q, paths=%q)", modPath, paths)
+	}
 	fileList, err := st.SendFileList(modPath, paths, exclusionList)
 	if err != nil {
 		return nil, err
@@ -79,9 +82,13 @@ func (st *Transfer) Do(crd *rsyncwire.CountingReader, cwr *rsyncwire.CountingWri
 		return nil, fmt.Errorf("protocol error: expected final -1, got %d", finish)
 	}
 
-	return &rsyncstats.TransferStats{
+	stats := &rsyncstats.TransferStats{
 		Read:    crd.BytesRead,
 		Written: cwr.BytesWritten,
 		Size:    fileList.TotalSize,
-	}, nil
+	}
+	if st.unread > 0 {
+		return stats, fmt.Errorf("%d items could not be read, see the messages above", st.unread)
+	}
+	return stats, nil
 }

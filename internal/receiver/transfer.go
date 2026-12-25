@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/log"
 	"github.com/0magnet/rsync/internal/progress"
 	"github.com/0magnet/rsync/internal/rsyncopts"
@@ -19,6 +20,7 @@ type TransferOpts struct {
 	Progress bool
 
 	DeleteMode        bool
+	UpdateOnly        bool
 	PreserveGid       bool
 	PreserveUid       bool
 	PreserveLinks     bool
@@ -45,6 +47,8 @@ type Transfer struct {
 	DestRoot *os.Root
 	Env      *rsyncos.Env
 	Progress progress.Printer
+	// Filter keeps what it excludes from being deleted. It may be nil.
+	Filter *filter.List
 
 	// state
 	Conn         *rsyncwire.Conn
@@ -54,6 +58,7 @@ type Transfer struct {
 	Groups       map[int32]mapping
 	defaultPerms fs.FileMode
 	retouchDirs  []retouchDir
+	skipped      int // items that something in the way kept out
 }
 
 type retouchDir struct {

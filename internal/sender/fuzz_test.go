@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/log"
 	"github.com/0magnet/rsync/internal/progress"
 	"github.com/0magnet/rsync/internal/rsyncopts"
@@ -73,8 +74,8 @@ func FuzzRecvFilterList(f *testing.F) {
 	f.Fuzz(func(t *testing.T, wire []byte) {
 		st := fuzzTransfer(t, wire)
 		before := allocated()
-		// If RecvFilterList or l.matches panics, that is a fuzzer finding.
-		l, err := RecvFilterList(st.Conn)
+		// If filter.Receive or l.Excluded panics, that is a fuzzer finding.
+		l, err := filter.Receive(st.Conn)
 		after := allocated()
 		if n := after - before; n > allocLimit*1024*1024 {
 			t.Fatalf("allocated %d MB for a %d byte input", n/1024/1024, len(wire))
@@ -83,7 +84,7 @@ func FuzzRecvFilterList(f *testing.F) {
 			return
 		}
 		for _, name := range []string{".", "foo", "dir/foo.c", ""} {
-			l.matches(name)
+			l.Excluded(name, false)
 		}
 	})
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/0magnet/rsync"
+	"github.com/0magnet/rsync/internal/filter"
 	"github.com/0magnet/rsync/internal/rsyncchecksum"
 	"github.com/0magnet/rsync/internal/rsyncopts"
 	"github.com/0magnet/rsync/internal/rsyncwire"
@@ -70,7 +71,7 @@ type scopedWalker struct {
 	ioError   func(err error)
 	conn      *rsyncwire.Conn
 	fec       *rsyncwire.Buffer
-	excl      *filterRuleList
+	excl      *filter.List
 	uidMap    map[int32]string
 	gidMap    map[int32]string
 	fileList  *fileList
@@ -168,12 +169,12 @@ func (s *scopedWalker) walkFn(path string, d fs.DirEntry, err error) error {
 	if opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
 		logger.Printf("Trim(path=%q) = %q", path, name)
 	}
-	if path == "." && s.prefix == "" {
+	if path == "." && info.Mode().IsDir() {
 		flags |= rsync.XMIT_TOP_DIR
 	}
 	// st.logger.Printf("flags for %q: %v", name, flags)
 
-	if s.excl.matches(name) {
+	if s.excl.Excluded(name, info.Mode().IsDir()) {
 		if info.Mode().IsDir() {
 			return filepath.SkipDir // skip the excluded directory
 		}
@@ -345,7 +346,7 @@ func (s *scopedWalker) walkFn(path string, d fs.DirEntry, err error) error {
 }
 
 // rsync/flist.c:send_file_list
-func (st *Transfer) SendFileList(localDir string, paths []string, excl *filterRuleList) (*fileList, error) {
+func (st *Transfer) SendFileList(localDir string, paths []string, excl *filter.List) (*fileList, error) {
 	var fileList fileList
 	fec := &rsyncwire.Buffer{}
 
@@ -357,7 +358,9 @@ func (st *Transfer) SendFileList(localDir string, paths []string, excl *filterRu
 	// TODO: handle info == nil case (permission denied?): should set an i/o
 	// error flag, but traversal should continue
 
-	st.Logger.Printf("building file list")
+	if st.Opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
+		st.Logger.Printf("building file list")
+	}
 	if st.Opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
 		st.Logger.Printf("sendFileList()")
 	}
@@ -370,6 +373,7 @@ func (st *Transfer) SendFileList(localDir string, paths []string, excl *filterRu
 			st.Logger.Printf("lstat: %v", err)
 		}
 		ioErrors = 1
+		st.unread++
 	}
 
 	for _, requested := range paths {
@@ -387,11 +391,15 @@ func (st *Transfer) SendFileList(localDir string, paths []string, excl *filterRu
 			}
 			requested = "/"
 		} else if !strings.HasSuffix(requested, "/") {
-			st.Logger.Printf("  handling requested=%q", requested)
+			if st.Opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
+				st.Logger.Printf("  handling requested=%q", requested)
+			}
 			clean := path.Clean(strings.TrimPrefix(requested, "/"))
 			subdir = path.Dir(clean)
 			requested = path.Base(clean)
-			st.Logger.Printf("  -> subdir=%q, requested=%q", subdir, requested)
+			if st.Opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {
+				st.Logger.Printf("  -> subdir=%q, requested=%q", subdir, requested)
+			}
 		}
 
 		if st.Opts.DebugGTE(rsyncopts.DEBUG_FLIST, 1) {

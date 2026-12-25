@@ -1,8 +1,8 @@
 package receiver
 
 import (
-	"io/fs"
-	"os"
+	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/0magnet/rsync/internal/rsyncopts"
@@ -10,64 +10,6 @@ import (
 	"github.com/0magnet/rsync/internal/rsyncwire"
 	"golang.org/x/sync/errgroup"
 )
-
-func isTopDir(f *File) bool {
-	// TODO: once we check the f.Flags:
-	// if !f.FileMode().IsDir() {
-	//    // non-directories can get the top_dir flag set,
-	//    // but it must be ignored (only for protocol reasons).
-	//   return false
-	// }
-	// return (f.Flags & TOP_DIR) != 0
-	return f.Name == "."
-}
-
-func (rt *Transfer) deleteFiles(fileList []*File) error {
-	if rt.IOErrors > 0 {
-		rt.Logger.Printf("IO error encountered, skipping file deletion")
-		return nil
-	}
-
-	for _, f := range fileList {
-		if !isTopDir(f) {
-			continue
-		}
-		rt.Logger.Printf("deleting in %s", f.Name)
-		// Other rsync implementations generate a local file list and compare it
-		// with the remote file list, we re-implement the path→name mapping part
-		// of file list generation here. We could change it for consistency.
-		err := fs.WalkDir(rt.DestRoot.FS(), ".", func(path string, info fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			rt.Logger.Printf("WalkDir(%q)", path)
-			if findInFileList(fileList, path) {
-				return nil
-			}
-			if rt.Opts.Verbose {
-				rt.Logger.Printf("  deleting %s", path)
-			}
-			if rt.Opts.DryRun {
-				return nil
-			}
-			if err := rt.DestRoot.RemoveAll(path); err != nil {
-				rt.Logger.Printf("  deleting %s failed: %v", path, err)
-				// keep going
-			}
-			if info.IsDir() {
-				return fs.SkipDir // skip the just-deleted directory
-			}
-			return nil
-		})
-		if err != nil {
-			if os.IsNotExist(err) {
-				return nil // destination does not exist, nothing to do
-			}
-			return err
-		}
-	}
-	return nil
-}
 
 // rsync/main.c:do_recv
 func (rt *Transfer) Do(c *rsyncwire.Conn, fileList []*File, noReport bool) (*rsyncstats.TransferStats, error) {
@@ -118,6 +60,12 @@ func (rt *Transfer) Do(c *rsyncwire.Conn, fileList []*File, noReport bool) (*rsy
 		return nil, err
 	}
 
+	if rt.IOErrors > 0 {
+		return stats, errors.New("the sender could not read some files, see the messages above")
+	}
+	if rt.skipped > 0 {
+		return stats, fmt.Errorf("%d items were not transferred, see the messages above", rt.skipped)
+	}
 	return stats, nil
 }
 
