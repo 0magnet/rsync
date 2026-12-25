@@ -15,7 +15,7 @@ type Logger interface {
 	Output(calldepth int, s string) error
 }
 
-const logFlags = log.LstdFlags | log.Lshortfile
+const logFlags = 0
 
 func New(out io.Writer) Logger {
 	return log.New(out, "", logFlags)

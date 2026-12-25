@@ -1,4 +1,4 @@
-//go:build !linux
+//go:build !linux || !landlock
 
 package restrict
 

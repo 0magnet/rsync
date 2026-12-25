@@ -1,3 +1,5 @@
+//go:build landlock
+
 // Package restrict can be used to restrict further file system access of the
 // process if the operating system provides an API for that.
 package restrict
